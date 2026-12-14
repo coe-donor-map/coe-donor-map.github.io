@@ -3,11 +3,12 @@
 <head><script>(function(){
 var URL0='https://mheivmvdqyoxhdjwueag.supabase.co',KEY='sb_publishable_OkLQXmqILiU-V3Cm3Ztd0g_V24CFgza',SK='coe-sb-session';
 var H=location.hash;
-if(/access_token=/.test(H)){var q=new URLSearchParams(H.slice(1));localStorage.setItem(SK,JSON.stringify({access_token:q.get('access_token'),refresh_token:q.get('refresh_token'),exp:Date.now()/1e3+ +(q.get('expires_in')||3600)}));history.replaceState(null,'',location.pathname+location.search+'#today')}
+function jexp(t){try{return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).exp||0}catch(e){return 0}}
+if(/access_token=/.test(H)){var q=new URLSearchParams(H.slice(1).replace(/^[^?]*?(access_token=)/,'$1'));var at=q.get('access_token');localStorage.setItem(SK,JSON.stringify({access_token:at,refresh_token:q.get('refresh_token'),exp:jexp(at)||Date.now()/1e3+3600}));history.replaceState(null,'',location.pathname+location.search+'#today')}
 function ses(){try{return JSON.parse(localStorage.getItem(SK)||'null')}catch(e){return null}}
 async function tok(){var s=ses();if(!s)return null;if(s.exp-60>Date.now()/1e3)return s.access_token;
  var r=await fetch(URL0+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:s.refresh_token})});
- if(!r.ok){localStorage.removeItem(SK);return null}var j=await r.json();localStorage.setItem(SK,JSON.stringify({access_token:j.access_token,refresh_token:j.refresh_token,exp:Date.now()/1e3+j.expires_in}));return j.access_token}
+ if(!r.ok){if(r.status===400||r.status===401)localStorage.removeItem(SK);return null}var j=await r.json();localStorage.setItem(SK,JSON.stringify({access_token:j.access_token,refresh_token:j.refresh_token,exp:Date.now()/1e3+j.expires_in}));return j.access_token}
 async function api(path,opt){opt=opt||{};var t=await tok();var h=Object.assign({apikey:KEY,Authorization:'Bearer '+(t||KEY),'Content-Type':'application/json'},opt.headers||{});var r=await fetch(URL0+'/rest/v1/'+path,Object.assign({},opt,{headers:h}));if(!r.ok)throw new Error((await r.text())||r.status);var x=await r.text();return x?JSON.parse(x):null}
 function email(){var s=ses();if(!s)return'';try{return JSON.parse(atob(s.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).email||''}catch(e){return''}}
 window.SB={api:api,email:email,role:null,logout:function(){localStorage.removeItem(SK);location.reload()}};
